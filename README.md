@@ -1,30 +1,38 @@
-# 🛡️ firmware-auditor  
+# Firmware Auditor
 
-[![CI](https://github.com/RichJJ98/firmware-auditor/actions/workflows/ci.yml/badge.svg)](https://github.com/RichJJ98/firmware-auditor/actions/workflows/ci.yml)
+Ferramenta modular em Python para auditoria estática de segurança em sistemas de arquivos de firmware extraídos, combinando análise de hardening de binários e verificação de higiene do sistema de arquivos.
 
-> Fast, static security auditor for unpacked IoT & embedded Linux rootfs images. Designed for DevSecOps pipelines and firmware posture auditing.
+## Problema e Escopo Técnico
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-00FF41.svg?style=flat-square&labelColor=000000)](LICENSE)
-[![Python: 3.10+](https://img.shields.io/badge/Python-3.10%2B-00FF41.svg?style=flat-square&labelColor=000000)](https://www.python.org/)
-[![SARIF: 2.1.0](https://img.shields.io/badge/SARIF-v2.1.0-00FF41.svg?style=flat-square&labelColor=000000)](https://sarifweb.azurewebsites.net/)
+Imagens de firmware de dispositivos embarcados e equipamentos de rede frequentemente acumulam falhas críticas antes mesmo da implantação em produção:
 
----
+1. **Binários sem proteções de compilação:** Executáveis compilados sem mitigações modernas de exploração de memória (como NX, PIE, RELRO, Stack Canaries ou símbolos de depuração expostos).
+2. **Falhas de higiene no sistema de arquivos:** Permissões excessivas (SUID/SGID indevidos, diretórios com escrita global), chaves privadas, certificados, hashes de senha ou arquivos de configuração sensíveis embutidos na imagem.
+3. **Auditoria manual inconsistente:** Revisões manuais de rootfs extraídos são lentas, sujeitas a omissões e difíceis de reproduzir em pipelines automatizados.
 
-## 📖 About
+O **Firmware Auditor** automatiza essa inspeção por meio de uma arquitetura extensível de analisadores desacoplados, pipeline centralizado e geração estruturada de relatórios.
 
-`firmware-auditor` is an automated, zero-emulation static security analysis framework built to inspect extracted Linux firmware images (SquashFS, ext4, etc.) before deployment or flashing.
+## Arquitetura do Projeto
 
-### Core Analyzers
-- **ELF Binary Hardening:** Scans executables for missing modern compiler mitigations (**NX/DEP**, **PIE/ASLR**, **Stack Canaries**, **RELRO**).
-- **Filesystem Hygiene & Secrets:** Detects leaked SSH/TLS private keys, permissive file/directory permissions, and unhardened `/etc/shadow` configurations.
-- **CI/CD Quality Gates:** Native SARIF v2.1.0 output for seamless integration with GitHub Advanced Security and customizable exit code thresholds (`--fail-on`).
-
----
-
-##  Quick Start 🚀
-
-### Installation
-```bash
-git clone https://github.com/RichJJ98/firmware-auditor.git
-cd firmware-auditor
-pip install -e .
+```text
+firmware-auditor/
+├── __init__.py
+├── __main__.py                 # Ponto de entrada via execução de pacote (`python -m`)
+├── cli.py                      # Interface de linha de comando e parsing de argumentos
+├── pyproject.toml              # Metadados do pacote Python e configuração de build/testes
+├── core/
+│   ├── pipeline.py             # Orquestração da execução dos analisadores sobre o alvo
+│   └── reporter.py             # Consolidação e formatação dos achados da auditoria
+├── analyzers/
+│   ├── base.py                 # Contrato base e abstrações comuns para analisadores
+│   ├── binary_hardening.py     # Auditoria de mitigações e atributos de segurança em binários
+│   └── filesystem_hygiene.py   # Inspeção de permissões, artefatos sensíveis e higiene do rootfs
+├── tests/
+│   ├── conftest.py
+│   ├── test_base_filesystem.py
+│   ├── test_binary_hardening.py
+│   ├── test_cli.py
+│   ├── test_filesystem_hygiene.py
+│   └── test_reporter.py
+└── .github/workflows/
+    └── ci.yml                  # Integração contínua e execução automatizada da suíte de testes
